@@ -21,6 +21,13 @@
         {{ !empty($result->title) ? ucfirst($result->title) : "" }}
     </td>
     <td>
+        @if($result->device_type == 2)
+        <span class="badge bg-primary">Mobile</span>
+        @else
+        <span class="badge bg-info">Desktop</span>
+        @endif
+    </td>
+    <td>
         @if($result->is_active == 1)
         <span class="badge bg-success">Activated</span>
         @else

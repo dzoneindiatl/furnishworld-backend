@@ -134,6 +134,7 @@ class SliderController extends Controller {
                 $slider->description        = $request->description;
                 $slider->height             = $request->height;
                 $slider->width              = $request->width;
+                $slider->device_type        = $request->device_type;
 
                 if ($request->hasFile('media')) {
                     $extension = $request->file('media')->getClientOriginalExtension();
@@ -211,6 +212,7 @@ class SliderController extends Controller {
                 $slider->description        = $request->description;
                 $slider->height             = $request->height;
                 $slider->width              = $request->width;
+                $slider->device_type        = $request->device_type;
 
                 if ($request->hasFile('media')) {
                     $extension = $request->file('media')->getClientOriginalExtension();

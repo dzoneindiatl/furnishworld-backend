@@ -67,7 +67,7 @@
                                 <tbody>
                                     @foreach ($productReviews as $review)
                                         <tr>
-                                            <td>{{ $review->user->name }}</td>
+                                            <td>{{ $review?->name }}</td>
                                             <td>{{ $review->rating }}</td>
                                             <td>{{ $review->review }}</td>
                                             <td>

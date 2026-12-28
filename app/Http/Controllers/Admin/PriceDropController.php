@@ -94,6 +94,8 @@ class PriceDropController extends Controller
     public function create(Request $request)
     {
         $categories = Category::whereNull('parent_id')->where('is_active', 1)->where('is_deleted', 0)->get();
+        
+        
         return view("admin.$this->model.add", compact('categories'));
     }
 

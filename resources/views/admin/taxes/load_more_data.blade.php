@@ -4,10 +4,9 @@
     
     <td>{{ $result->tax_option ?? "N/A" }}</td>
     <td>{{ $result->tax_type ?? "N/A" }}</td>
-    <td>{{ $result->tax_from ?? "N/A" }}</td>
-    <td>{{ $result->tax_to ?? "N/A" }}</td>
     <td>{{ $result->tax_rate ?? "N/A" }}</td>
-    <td>{{ date('Y-m-d',strtotime($result->created_at)) }}</td>
+    <td>{{ date('d-m-Y',strtotime($result->created_at)) }}</td>
+    <td>{{ date('d-m-Y',strtotime($result->updated_at)) }}</td>
     <td>
         @if($result->is_active == 1)
         <span class="badge bg-success">Activated</span>

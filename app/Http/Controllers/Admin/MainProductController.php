@@ -63,9 +63,17 @@ class MainProductController extends Controller
         return view('admin.prodcuts.add-new-product', compact('categories', "product", "productDetailManagers"));
     }
 
+    /**
+     * Methode :- POST
+     * Function :- saveProduct
+     * Description :- Save all information related to the product.
+     *
+     */
+
     public function saveStep1(ProductStep1 $request, ProductTabService $service)
     { 
         $product = $service->step1($request->all());
+        info("product data-------",[$product]); 
         return response()->json([
             'success' => true,
             'product_id' => $product->id,
@@ -110,13 +118,8 @@ class MainProductController extends Controller
             ]
         ]);
 
-        //     return $variantView = view('modals.products.create_variant_combined', [
-        //     'variantsData' => $variantsData,
-        //     'product_id' => $productId,
-        //     'product_type' => $product_type,
-        //     "selectedVariants" => $selectedVariants
-        // ])->render();    
     }
+
     public function previousStep3($productId)
     {   
         $product = Product::findOrFail($productId);
@@ -134,7 +137,7 @@ class MainProductController extends Controller
         $preselectedAttributes = ProductAttribute::where('product_id', $productId)->get();
         $categories = Category::with('children.children')->whereNull('parent_id')->where('is_deleted', 0)->get();
         $activeCategorie = Category::with('children.children')->where('is_deleted', 0)->whereNull('parent_id')->where('id', $product->main_category_id)->first(); 
-        $variantReleatedProduct = $this->getVariantReleatedProduct($productId);  
+        $variantReleatedProduct = $this->getVariantReleatedProduct($productId); 
         
         return view('admin.prodcuts.advance_feature_combined', [
             'attributesData'            =>  $attributesData,
@@ -152,11 +155,12 @@ class MainProductController extends Controller
     public function saveStep3(Request $request, ProductTabService $service){
 
         $service->step3($request->all());
+
         // check front/back image for selected variant
         $getVarientId = activeVarientByProductId($request->product_id);
         $frontImg =  getActiveFrontImg($request->product_id,$getVarientId);
         $BackImg =  getActiveBackImg($request->product_id,$getVarientId);
-
+      
         $product = Product::findOrFail($request->product_id);
         $product->meta_title       = $request->meta_title;
         $product->meta_description = $request->meta_description;
@@ -177,20 +181,6 @@ class MainProductController extends Controller
 
     public function saveStep4(Request $request)
     {
-        // $request->validate([
-        //     'meta_title'       => 'nullable|string',
-        //     'meta_description' => 'nullable|string',
-        //     'seo_content'      => 'nullable|string',
-
-        // ]);
-
-        // $product = Product::findOrFail($request->product_id);
-        // $product->meta_title       = $request->meta_title;
-        // $product->meta_description = $request->meta_description;
-        // $product->seo_content      = $request->seo_content;
-        // $product->is_active        = 1;
-        // $product->meta_keywords     = $request->meta_keywords;
-        // $product->save();
 
         return redirect()->route('admin-product-list')->with('success', 'Product saved and published.');
     }
@@ -209,6 +199,8 @@ class MainProductController extends Controller
             ->where('product_id', $product_id)
             ->get();
 
+        info("product variant----", [$productVariant]);
+
         $variantIds = [];
         $variantValues = [];
 
@@ -220,12 +212,17 @@ class MainProductController extends Controller
                 ->pluck('variant_value_id')
                 ->toArray();
         }
+
+        info("variant Ids----", $variantIds);
+        info("variant values-------", $variantValues);
+
         if (empty($variantValues)) {
             return '';
         }
         $product = Product::where('id',$product_id)->first(); 
         $primaryVariantId = $variantIds[0];
         $primaryValues = $variantValues[0];
+        info("primary values-----",$primaryValues); 
         $productVariantSpecification = ProductVariantSpecialization::whereIn('variant_value_id',$primaryValues)->where('product_id',$product_id)->get(); 
         $allCombos = $this->generateAllCombinations($variantValues);
         $savedCombos = ProductVariantCombination::where('product_id', $product_id)
@@ -252,10 +249,14 @@ class MainProductController extends Controller
             $savedCombos
         );
 
+
         $groupedCombinations = $this->groupByPrimaryVariant(
             $existingCombos,
             $primaryValues
         );
+
+
+
         $groupedDeleted = $this->groupByPrimaryVariant(
             $deletedCombos,
             $primaryValues
@@ -265,6 +266,7 @@ class MainProductController extends Controller
         $mainVariantValueId = ProductVariantValue::where('product_id', $product_id)
             ->where('is_main', 1)
             ->value('variant_value_id');
+ 
 
         $primaryValueData = VariantValue::whereIn('id', $primaryIds)
             ->get()
@@ -569,6 +571,7 @@ class MainProductController extends Controller
     function updateProductOrder(Request $request)
     {
         $requestOrder    =    $request->input("requestData");
+
         if (!empty($requestOrder)) {
             foreach ($requestOrder as $product_order) {
                 Product::where("id", $product_order["id"])->update(array("product_order" => $product_order["order"]));

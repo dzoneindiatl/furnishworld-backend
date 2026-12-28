@@ -517,6 +517,7 @@ function previewVideoSimple(event, productId) {
 
 window.uploadedImages = {};
 
+/* 🖼️ PREVIEW ON FILE SELECT */
 function previewImages(event, variantId) {
     const files = event.target.files;
 
@@ -527,7 +528,7 @@ function previewImages(event, variantId) {
     Array.from(files).forEach((file, index) => {
         const reader = new FileReader();
         reader.onload = function (e) {
-             const imageId = generateImageId();
+            const imageId = generateImageId();
             window.uploadedImages[variantId].push({
                 imageId: imageId,
                 url: e.target.result,
@@ -677,6 +678,7 @@ function generateImageId() {
         '_' +
         Math.random().toString(36).substring(2, 15);
 }
+
 // ===================== Video Preview =====================
 function previewVideo(event, variantId) {
     const file = event.target.files[0];
@@ -727,6 +729,7 @@ function previewVideo(event, variantId) {
     };
     reader.readAsDataURL(file);
 }
+
 
 // ===================== Subcategory & Product Fetch =====================
 function getsubcategory(category_id) {

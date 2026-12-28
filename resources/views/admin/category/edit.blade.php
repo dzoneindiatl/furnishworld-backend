@@ -137,11 +137,15 @@
                             <label for="category" class="form-label">Url</label>
                             <input type="url" class="form-control"name="url" value="{{ $category->url }}">
                         </div>
-                        <div class="col-xl-6 mb-3 oldSlug">
+                        <div class="col-xl-3 mb-3 oldSlug">
                             <label for="category" class="form-label"><span class="text-danger">*
                                 </span>Slug</label>
                             <input type="text" class="form-control edit-category" disabled
                                 value="{{ $category->slug }}">
+                        </div>
+                        <div class="col-xl-3 mb-3">
+                            <label for="category" class="form-label">HSN</label>
+                            <input type="text" class="form-control" name="hsn" placeholder="HSN" value="{{ $category->hsn }}">
                         </div>
                         <div class="col-xl-6 mb-3 newSlug" style="display: none">
                             <label for="category" class="form-label"><span class="text-danger">*

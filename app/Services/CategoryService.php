@@ -54,14 +54,13 @@ class CategoryService
     {
         // DB::beginTransaction();
         // try {
-            info("-----data------",[$data]); 
             $category = $id ? Category::findOrFail($id) : new Category();
             if($category){
                 $data['is_active'] = $category->is_active; 
                 $data['show_on_menu'] = $category->show_on_menu; 
                 $data['show_on_home'] = $category->show_on_home; 
                 $data['is_featured'] = $category->is_featured; 
-            }    
+            }  
             $slug = Str::slug(Str::lower($data['name']));
             $originalSlug = $slug;
             $count = 2;
@@ -69,10 +68,12 @@ class CategoryService
                 $slug = $originalSlug . '-' . $count;
                 $count++;
             }
-            
+
+          
             $category->fill([
                 'name'              => $data['name'],
                 'slug'              => $slug,
+                'hsn'              => $data['hsn'],
                 'parent_id'         => isset($data['parent_id']) ? base64_decode($data['parent_id']) : null,
                 'category_type_id'  => isset($data['select_category_type']) ? $data['select_category_type'] : 2,
                 'priority'          => $data['priority'] ?? null,
@@ -91,7 +92,6 @@ class CategoryService
                 'show_on_home' => $data['show_on_home'] ?? 0,
                 'show_on_menu' => $data['show_on_menu'] ?? 0,
                 'is_active' => $data['is_active'] ?? 0,
-                'is_featured'=>$data['is_featured'] ?? 0,
                 'url'       => $data['url'] ?? null,
                 'product_detail_manager' => !empty($data['productDetailManager']) ? implode(",",$data['productDetailManager']) : null,
             ]);
@@ -115,13 +115,15 @@ class CategoryService
 
             $category->save();
 
+            // Sync relationships (delete old first if update)
             if ($id) {
                 $category->variants()->delete();
                 $category->attributes()->delete();
                 $category->specifications()->delete();
                 $category->taxes()->delete();
             }
-            if($category->parent_id == null){
+
+           if($category->parent_id == null){
                 
                 if (empty($data['variantsData']) ) {
                     return ['error' => 'At Least one varient parameter compulsary'];
@@ -143,7 +145,6 @@ class CategoryService
                 }
                 $this->updateSizeChart($category, $data);
             }
-        
 
             DB::commit();
             return ['success' => true];

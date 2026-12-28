@@ -34,7 +34,9 @@ class ProductTabService
         $productId = $product->id ;  
         \DB::transaction(function () use ($data, $productId) {
 
-            $incomingVariants = $data['variant'] ?? []; 
+            $incomingVariants = $data['variant'] ?? [];
+            // $incomingVariantValues = $data['variant_values'] ?? [];
+                info("-----------incoming variants------step1---------",[$incomingVariants]); 
             $existingVariants = ProductVariant::where('product_id', $productId)->get()->keyBy('variant_id');
             $existingValues = ProductVariantValue::where('product_id', $productId)->get();
             $incomingVariantIds = collect($incomingVariants)->unique()->values();
@@ -68,6 +70,7 @@ class ProductTabService
                 }
             }
 
+            // Now delete ProductVariantValues not in new input
             $validProductVariantIds = $incomingValueMap->pluck('product_variant_id')->toArray();
             $validValueCombos = $incomingValueMap->flatMap(function ($row) {
                 return $row['values']->map(fn($v) => $row['product_variant_id'] . '|' . $v);
@@ -137,6 +140,7 @@ class ProductTabService
 
         return $product;
     }
+    
     private function cartesianProduct($arrays)
     {
         $result = [[]];
@@ -153,8 +157,7 @@ class ProductTabService
     }
 
     public function step3(array $data): Product
-    {   
-        info("----complete data set-------",$data); 
+    { 
         return DB::transaction(function () use ($data) {
             $productTags = is_array($data['product_tags'] ?? null)
                 ? implode(',', $data['product_tags']) : ($data['product_tags'] ?? '');
@@ -177,12 +180,11 @@ class ProductTabService
             if($data['qty'] > 0){
                 $qty = $data['qty'];
             }
-            
             if(isset($data['save_as_draf']) && !empty($data['save_as_draf'])){
-                $data['is_active']= "2";  
+                $data['is_active']= "2"; 
             }  
             else{
-                $data['is_active'] = $data['status']; 
+                 $data['is_active'] = $data['status'];
             }
             $finalData = [
                 'parent_id' => 0,
@@ -224,7 +226,7 @@ class ProductTabService
                 'product_tags' => $productTags,
 
                 // Status & Flags
-                'draf' => $data['is_active'],
+                 'draf' => $data['is_active'],
                 'is_active' => $data['is_active'] ?? 1,
                 'is_new' => isset($data['is_new']) ? 1 : 0,
                 'is_new_arrivals' => isset($data['is_new_arrivals']) ? 1 : 0,
@@ -332,8 +334,9 @@ class ProductTabService
     }
 
     protected function handleVariants(Product $product, array $data)
-    {   
+    {
         ProductVariantValue::where('product_id', $product->id)->update(['is_main' => 0]);
+        
         $getVariantValue =ProductVariantValue::where('product_id', $product->id)->first(); 
 
         if (!empty($data['main_variant'])) {
@@ -342,19 +345,17 @@ class ProductTabService
                 ->update(['is_main' => 1]);
         }
 
-        $record =  ProductVariant::where('product_id',$product->id)->first();
-
+   
         $submittedCombinations = [];
-
         $totalCombinations = count($data['variant_name'] ?? []);
         for ($i = 0; $i < $totalCombinations; $i++) {
-            $product_sku = strtolower(str_replace(' ', '', $data['sku']));
             $varient_sku = strtolower(str_replace(' ', '', $data['variant_sku'][$i]));
-        
             $sku         = $varient_sku; 
             $combo       = $data['combo'][$i] ?? '';
-            $price       = $data['variant_price'][$i] ?? 0;
-            $salePrice   = $data['variant_sale_price'][$i] ?? $price;
+            $variantPrice = $data['variant_price'][$i] ?? null;
+            $variantSalePrice = $data['variant_sale_price'][$i] ?? null;
+            $price       = empty($variantPrice) ? $data['buying_price'] : $variantPrice;
+            $salePrice   = !empty($variantSalePrice) ? $data['selling_price'] : $variantSalePrice;
             $qty         = $data['variant_qty'][$i] ?? 0;
             $discount    = $data['variant_discount'][$i] ?? null;
             $discountType = $data['variant_discount_type'][$i] ?? null;

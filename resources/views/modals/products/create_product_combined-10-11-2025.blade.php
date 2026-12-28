@@ -22,7 +22,7 @@
             {{-- Main Category --}}
             <div class="mb-3">
                 @php
-                //prx($categories->toArray());
+                
                 $grouped = $categories->groupBy('category_type_id');
                 $cats = $grouped?->toArray();
                 $categories = !empty($cats[2])?$cats[2]:[];

@@ -202,7 +202,7 @@
                                         <th>Out of Stock</th>
                                         <th>Status</th>
                                         <th>T.Qty</th>
-                                        <th>T.Avl</th>
+                                        <!--<th>T.Avl</th>-->
                                         <th style="min-width:225px;">Action</th>
                                     </tr>
                                 </thead>
@@ -249,6 +249,23 @@
                 <div class="modal-body" id="varientDivBody">
 
                 </div>
+            </div>
+        </div>
+    </div>
+    <!-- Price Modal -->
+    <div class="modal fade" id="priceModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Product & Variant Prices</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body" id="priceModalBody">
+                    <div class="text-center">Loading...</div>
+                </div>
+
             </div>
         </div>
     </div>
@@ -577,9 +594,6 @@
             });
         });
         </script>
-
-
-
 <script type="text/javascript">
     new Sortable(powerwidgets, {
         animation: 150,

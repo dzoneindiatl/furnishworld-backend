@@ -27,9 +27,15 @@
                                 <a href="javascript:void(0);" class="btn btn-info btn-sm print-invoice-btn"
                                     data-id="{{ $order->id }}" title="Generate Invoice"><i
                                         class="ri-download-2-fill align-middle me-1"></i> Invoice</a>
-                                {{-- <a href="{{ route('admin-orders.generate.invoice', $order->id) }}"
-                                        class="btn btn-info btn-sm" target="_blank" title="Generate Invoice"><i
-                                            class="ri-download-2-fill align-middle me-1"></i> Invoice</a> --}}
+                                @if(!empty($order->awb_number) && !empty($order->tracking_url))
+    <a href="{{ rtrim($order->tracking_url, '/') . '/' . urlencode($order->awb_number) }}"
+       class="btn btn-success btn-sm"
+       target="_blank"
+       rel="noopener noreferrer"
+       title="Track Shipment">
+        <i class="ri-truck-line align-middle me-1"></i> Track order
+    </a>
+@endif
                             @endcan
                         </div>
                     </div>
@@ -66,11 +72,11 @@
                                         if (!empty($item->product_variant_combination_id)) {
                                             $productV = getProductVariantSku($item->product_variant_combination_id);
                                             $vSku = $productV->sku;
-                                            //prx($orderstatushistory->where('order_item_id',111)->firstWhere('order_status_id', 2));
+                                           
                                             $statusHistory = $orderstatushistory
                                                 ->where('order_item_id', $item->id)
                                                 ->firstWhere('order_status_id', $item->order_status_id);
-                                            // prx($statusHistory);
+                                           
                                         }
                                     @endphp
                                     <tr>
@@ -94,12 +100,12 @@
                                                         $productimage = getProductImages($item->product_id, $combo);
                                                     @endphp
                                                     @if ($productimage && !empty($productimage->graphic))
-                                                        <img src="{{ env('WEBSITE_URL') . '/uploads/products/' . $productimage->graphic }}"
+                                                        <img src="{{ env('WEBSITE_URL') . 'uploads/products/' . $productimage->graphic }}"
                                                             alt="{{ $item->product->name }}" class="img-fluid d-block"
                                                             style="width:70px; height:70px;">
                                                     @else
                                                         {{-- Fallback image --}}
-                                                        <img src="{{ asset('images/no-image.png') }}" alt="No image"
+                                                        <img src="{{ asset('img/no-image.jpg') }}" alt="No image"
                                                             class="img-fluid d-block" style="width:70px; height:70px;">
                                                     @endif
                                                 </div>

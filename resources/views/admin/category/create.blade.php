@@ -113,11 +113,14 @@
                             <label for="category" class="form-label">Url</label>
                             <input type="url" class="form-control" name="url" value="{{ old('url') }}">
                         </div>
-                        <div class="col-xl-6 mb-3 SlugBox" style="display: none">
+                        <div class="col-xl-3 mb-3 SlugBox" style="display: none">
                             <label for="category" class="form-label"><span class="text-danger">*</span>Slug</label>
                             <input type="text" class="form-control category-slug" disabled value="{{ old('slug') }}">
                         </div>
-
+                        <div class="col-xl-3 mb-3">
+                            <label for="category" class="form-label">HSN</label>
+                            <input type="text" class="form-control" name="hsn" placeholder="HSN" value="{{ old('hsn') }}">
+                        </div>
                         <input type="hidden"  name="priority" value="{{ old('priority', $nextPriority ?? '') }}">
                        
                         <div class="col-xl-6 mb-3">

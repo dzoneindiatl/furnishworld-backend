@@ -2,7 +2,7 @@
 
 namespace App\Exports;
 
-use App\Models\Order;
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -17,15 +17,17 @@ class OrdersExport implements FromCollection, WithHeadings, WithMapping, WithEve
     protected $selects;
     protected $rowCount;
     protected $columnCount;
+    protected $orders;
 
-    public function __construct()
+    public function __construct(Builder $orders)
     {
+        $this->orders = $orders;
         // Define columns and their respective dropdown options
         $genders = ['Male', 'Female', 'Other'];
         $this->selects = [
             ['columns_name' => 'D', 'options' => $genders],
         ];
-        $this->rowCount = Order::count() + 1; // Adding 1 for the header row
+        $this->rowCount = (clone $orders)->count() + 1; // Adding 1 for the header row
         $this->columnCount = 19; // Number of columns in the Excel sheet (now includes order item columns)
     }
 
@@ -35,7 +37,7 @@ class OrdersExport implements FromCollection, WithHeadings, WithMapping, WithEve
     public function collection()
     {
         // Eager load the order items with the order (also load necessary relationships like product, etc.)
-        return Order::with('items.product')->get();
+        return (clone $this->orders)->with('items.product')->get();
     }
 
     public function headings(): array
@@ -179,8 +181,12 @@ class OrdersExport implements FromCollection, WithHeadings, WithMapping, WithEve
                 $status = "Refund Pending";
             } elseif ($order->status == 10) {
                 $status = "Refunded";
-            } elseif ($order->status == 11) {
+            } elseif ($order->status == 13) {
                 $status = "Cancelled";
+            } elseif ($order->status == 'cancelled') {
+                $status = "Cancelled";
+            }elseif ($order->status == 'shipped') {
+                $status = "Shipped";
             }
 
             $tax_price = 0;

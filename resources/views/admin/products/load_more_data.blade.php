@@ -163,7 +163,7 @@
                     data-product-id="{{ $product->id }}"
                     {{ $product->is_new_arrivals ? 'checked' : '' }}>
                 <br>
-                Is Featured
+               Is Featured
                 <input type="checkbox"
                     class="toggle-checkbox"
                     data-field="is_featured"
@@ -175,8 +175,7 @@
                     class="toggle-checkbox"
                     data-field="trending"
                     data-product-id="{{ $product->id }}"
-                    {{ $product->trending ? 'checked' : '' }}>    
-               
+                    {{ $product->trending ? 'checked' : '' }}> 
             </td>
             <?php 
             $checked = 'checked';
@@ -213,7 +212,7 @@
                     <span class="text-danger">{{ $status }}</span>
                 @else
                     <span class="text-warning">{{ $status }}</span>
-                @endif      
+                @endif 
             </td>
             <td class="move-line">
                 <div class="input-group qty-group" data-product-id="{{ $product->id }}">
@@ -229,7 +228,7 @@
                     <a class="btn btn-outline-success productVariantModal">{{ $product->qty }}</a>
                 </div>
             </td> -->
-            <td class="move-line">{{   ( getTotalvarientQty($product->id) - getOrderedVarientQty($product->id) ) }}</td>
+            <!--<td class="move-line">{{   ( getTotalvarientQty($product->id) - getOrderedVarientQty($product->id) ) }}</td>-->
             <td class="move-line">
                 <div class="hstack gap-2 flex-wrap">
 

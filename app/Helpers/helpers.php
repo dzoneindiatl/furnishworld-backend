@@ -175,16 +175,6 @@ if (!function_exists('getCurrencySymbol')) {
     }
 }
 
-
-if (!function_exists('prx')) {
-    function prx($arr, $exit = true)
-    {
-        echo '<pre>';
-        print_r($arr);
-        if ($exit) exit;
-    }
-}
-
 if (!function_exists('getOrderStatuss')) {
     function getOrderStatuss($id = 0, $slug = '')
     {

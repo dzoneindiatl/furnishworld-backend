@@ -102,10 +102,9 @@
                     <tr id="tableHeaders">
                         <th class="sortable" data-column="tax_option">Tax Option <i class="sort-icon ri-sort-asc"></i></th>
                         <th class="sortable" data-column="tax_type">Tax Type <i class="sort-icon ri-sort-asc"></i></th>
-                        <th class="sortable" data-column="tax_from">Tax From <i class="sort-icon ri-sort-asc"></i></th>
-                        <th class="sortable" data-column="tax_to">Tax To <i class="sort-icon ri-sort-asc"></i></th>
                         <th class="sortable" data-column="tax_rate">Tax Rate <i class="sort-icon ri-sort-asc"></i></th>
                         <th class="sortable" data-column="created_at">Created At <i class="sort-icon ri-sort-asc"></i></th>
+                        <th class="sortable" data-column="updated_at">Updated At <i class="sort-icon ri-sort-asc"></i></th>
                         <th class="sortable" data-column="is_active">Status <i class="sort-icon ri-sort-asc"></i></th>
                         <th>Action </th>
                     </tr>

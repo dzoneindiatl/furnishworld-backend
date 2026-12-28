@@ -83,14 +83,42 @@
             </td>
 
             <td>
-                @can('generate_invoice_order')
-                @php  if(in_array($result->status,array('shipped','in-transit','out-for-delivery','delivered','return-requested','return-accepted','refund-pending','refunded','cancelled','cancelled_by_customer'))) { @endphp
-                    <a href="{{ route('admin-orders.generate.invoice', $result->id) }}" class="btn btn-info"
-                        target="_blank" title="Generate Invoice"><i class="bi bi-printer"></i></a>
-                 @php } else  { @endphp
-                    <a href="javascript:void(0)" class="btn btn-info" onclick="alert('Order Invoice is not generated Yet, After Shipped You can generate invoice.')"><i class="bi bi-printer"></i></a>
-                @php } @endphp
-                @endcan
+          @can('generate_invoice_order')
+    @php
+        if (in_array($result->status, [
+            'shipped',
+            'in-transit',
+            'out-for-delivery',
+            'delivered',
+            'return-requested',
+            'return-accepted',
+            'refund-pending',
+            'refunded',
+            'cancelled',
+            'cancelled_by_customer'
+        ])) {
+    @endphp
+
+        <div class="col-2 mt-2">
+            <button type="button"
+                    class="btn btn-info bulk-print"
+                    data-order-id="{{ $result->id }}">
+                <i class="bi bi-printer"></i>
+            </button>
+        </div>
+
+    @php
+        } else {
+    @endphp
+
+        <a href="javascript:void(0)"
+           class="btn btn-info"
+           onclick="alert('Order Invoice is not generated Yet, After Shipped You can generate invoice.')">
+            <i class="bi bi-printer"></i>
+        </a>
+
+    @php } @endphp
+@endcan
             </td>
             <td>
                 <div class="hstack gap-2 flex-wrap">
@@ -109,5 +137,42 @@
         <td colspan="6" style="text-align: center;">No results found.</td>
     </tr>
 @endif
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script>
+    
+$(document).on('click', '.bulk-print', function (event) {
+
+    event.preventDefault();
+
+    var orderId = $(this).data('order-id');
+
+    $.ajax({
+        url: "{{ route('admin-orders.generate.bulk.invoice') }}",
+        method: 'POST',
+
+        data: {
+            order: [orderId],
+            _token: "{{ csrf_token() }}"
+        },
+
+        success: function (data) {
+
+            if (data.pdf_url) {
+                window.open(data.pdf_url, '_blank');
+            } else {
+                alert('PDF URL not found.');
+            }
+
+        },
+
+        error: function (xhr) {
+            console.log(xhr.responseText);
+            alert('Invoice generation failed.');
+        }
+    });
+
+});
+
+        </script>
 
 

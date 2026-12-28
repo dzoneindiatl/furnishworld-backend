@@ -1,9 +1,7 @@
 <?php
 $WEBSITE_URL				=	env("APP_URL");
 $FRONT_WEBSITE_URL = env('WEBSITE_URL');
-// $BASE_PATH = '/home/vasvijpr/public_html/public/';
-// $BASE_PATH =  'C:/xampp/htdocs/vasvi/public/';
-$BASE_PATH = '/home/furnishworldecom/public_html/public/';
+$BASE_PATH = '/home/furnishecom/public_html/public/';
 if(!empty($_SERVER['SERVER_NAME']) && ($_SERVER['SERVER_NAME'] == 'localhost' || $_SERVER['SERVER_NAME'] == '127.0.0.1')){
 	$BASE_PATH =  'C:/xampp/htdocs/furnishworld-frontend/public/';
 }
@@ -71,7 +69,7 @@ return [
 	'REVIEW_IMAGE_ROOT_PATH'          => $BASE_PATH . 'uploads/reviews/',
 	'REVIEW_IMAGE_URL'                  => $FRONT_WEBSITE_URL . 'public/uploads/reviews/',
 	'SIGNATURE_IMAGE_ROOT_PATH'                       => $BASE_PATH . 'uploads/signatures/',
-	'SIGNATURE_IMAGE_URL'                       => $FRONT_WEBSITE_URL . 'uploads/',
+	'SIGNATURE_IMAGE_URL'                       => $FRONT_WEBSITE_URL . 'uploads/signatures/',
 
     'Country_IMAGE_PATH'                       => $FRONT_WEBSITE_URL . 'public/uploads/countries/',
 	'Country_IMAGE_ROOT_PATH'                       => $BASE_PATH . 'uploads/countries/',

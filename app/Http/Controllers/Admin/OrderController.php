@@ -15,6 +15,7 @@ use App\Models\OrderStatus;
 use App\Models\UserAddress;
 use App\Helpers\EmailHelper;
 use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Builder;
 use App\Exports\OrdersExport;
 use App\Exports\OrderItemsExport;
 use App\Models\RefundRequest;
@@ -38,8 +39,8 @@ use App\Services\MailService;
 class OrderController extends Controller
 {
     public $model = 'orders';
-    public $listRouteName; 
-     public $mailService ; 
+    public $listRouteName;
+    public $mailService ; 
     public function __construct(Request $request, MailService $mailService)
     {
 
@@ -48,14 +49,27 @@ class OrderController extends Controller
         $this->listRouteName = 'admin-orders.index';
         View()->share('model', $this->model);
         View()->share('listRouteName', $this->listRouteName);
-        $this->mailService = $mailService;
+         $this->mailService = $mailService;
         //$this->request = $request;
     }
 
     public function index(Request $request)
     {
+         $searchVariable = $request->all();
         $getStatusAccrdingtoOrderstatusForAdmin = Order::getStatusAccrdingtoOrderstatusForAdmin();
         $status_array = Order::getAllStatus();
+        $paymentStatuses = Order::query()
+            ->whereNotNull('payment_status')
+            ->where('payment_status', '!=', '')
+            ->distinct()
+            ->orderBy('payment_status')
+            ->pluck('payment_status');
+        $paymentMethods = Order::query()
+            ->whereNotNull('payment_method')
+            ->where('payment_method', '!=', '')
+            ->distinct()
+            ->orderBy('payment_method')
+            ->pluck('payment_method');
         $status_id_array = Order::getAllStatusId();
         $basic_status = OrderStatus::orderBy('step', 'Asc')->get();
         $shipped_status = Order::getShippedStatus();
@@ -110,7 +124,7 @@ class OrderController extends Controller
                 }
             }
         }
-
+ 
 
         $orderItemTodaysCounts = OrderItem::select('order_status_id', DB::raw('COUNT(*) as total'))
             ->groupBy('order_status_id')->with(['orderStatus' => function ($q) {
@@ -133,44 +147,7 @@ class OrderController extends Controller
         }
 
 
-        if ($request->all()) {
-            $searchData = $request->all();
-            unset($searchData['display']);
-            unset($searchData['_token']);
-            if (isset($searchData['order'])) {
-                unset($searchData['order']);
-            }
-            if (isset($searchData['sortBy'])) {
-                unset($searchData['sortBy']);
-            }
-            if (isset($searchData['offset'])) {
-                unset($searchData['offset']);
-            }
-            if (isset($searchData['limit'])) {
-                unset($searchData['limit']);
-            }
-            if ((!empty($searchData['date_from'])) && (!empty($searchData['date_to']))) {
-                $dateS = $searchData['date_from'];
-                $dateE = $searchData['date_to'];
-                $DB->whereBetween('orders.created_at', [$dateS . " 00:00:00", $dateE . " 23:59:59"]);
-            } elseif (!empty($searchData['date_from'])) {
-                $dateS = $searchData['date_from'];
-                $DB->where('orders.created_at', '>=', [$dateS . " 00:00:00"]);
-            } elseif (!empty($searchData['date_to'])) {
-                $dateE = $searchData['date_to'];
-                $DB->where('orders.created_at', '<=', [$dateE . " 00:00:00"]);
-            }
-            foreach ($searchData as $fieldName => $fieldValue) {
-                if ($fieldValue != "") {
-                    if ($fieldName == "order_number") {
-                        $DB->where("orders.order_number", 'like', '%' . $fieldValue . '%');
-                    }
-                    if ($fieldName == "status") {
-                        $DB->where("orders.status", $fieldValue);
-                    }
-                }
-            }
-        }
+        $this->applyOrderFilters($DB, $request);
 
         // $results = $DB->orderBy($sortBy, $order)->offset($offset)->limit($limit)->get();
         $results = $DB->orderBy($sortBy, $order)->paginate($limit)->appends(request()->query());
@@ -195,9 +172,9 @@ class OrderController extends Controller
         
         $totalResults = $DB->count();
         if ($request->ajax()) {
-            return  View("admin.$this->model.load_more_data", compact('orderItemStatusCountArr','getStatusAccrdingtoOrderstatusForAdmin','status_id_array','results', 'totalResults', 'status_array', 'totalorder', 'totaldelivered', 'totalreturned', 'totalcancelled', 'totalrevenue', 'basic_status', 'shipped_status', 'exchanged_status', 'totalItemCount', 'itemCounts', 'itemTodaysCounts', 'totalItemTodayCount', 'orderItemTodaysCounts', 'totalTodayRevenue'));
+            return  View("admin.$this->model.load_more_data", compact('orderItemStatusCountArr','getStatusAccrdingtoOrderstatusForAdmin','status_id_array','results', 'totalResults', 'status_array', 'totalorder', 'totaldelivered', 'totalreturned', 'totalcancelled', 'totalrevenue', 'basic_status', 'shipped_status', 'exchanged_status', 'totalItemCount', 'itemCounts', 'itemTodaysCounts', 'totalItemTodayCount', 'orderItemTodaysCounts', 'totalTodayRevenue','searchVariable'));
         } else {
-            return  View("admin.$this->model.index", compact('orderItemStatusCountArr','getStatusAccrdingtoOrderstatusForAdmin','status_id_array','results', 'totalResults', 'status_array', 'totalorder', 'totaldelivered', 'totalreturned', 'totalcancelled', 'totalrevenue', 'basic_status', 'shipped_status', 'exchanged_status', 'totalItemCount', 'itemCounts', 'itemTodaysCounts', 'totalItemTodayCount', 'orderItemTodaysCounts', 'totalTodayRevenue'));
+            return  View("admin.$this->model.index", compact('orderItemStatusCountArr','getStatusAccrdingtoOrderstatusForAdmin','status_id_array','results', 'totalResults', 'status_array', 'paymentStatuses', 'paymentMethods', 'totalorder', 'totaldelivered', 'totalreturned', 'totalcancelled', 'totalrevenue', 'basic_status', 'shipped_status', 'exchanged_status', 'totalItemCount', 'itemCounts', 'itemTodaysCounts', 'totalItemTodayCount', 'orderItemTodaysCounts', 'totalTodayRevenue','searchVariable'));
         }
     }
 
@@ -206,7 +183,7 @@ class OrderController extends Controller
         //$status_array = Order::getAllStatus();
         $status_array = OrderStatus::pluck('name', 'id');
 
-        //prx($status_array);
+       
         $DB = OrderItem::query()->with(['order', 'product', 'orderStatusHistory', 'cancelRequest']);
 
 
@@ -383,12 +360,13 @@ class OrderController extends Controller
         $basic_status = OrderStatus::orderBy('step', 'Asc')->get();
         $orderstatushistory = OrderStatusHistory::where('order_id', $id)->orderBy('id', 'Asc')->get();
         $refundRequests = RefundRequest::where('order_id', $id)->orderBy('id', 'DESC')->get()->keyBy('order_item_id')->toArray();
-       
+     
         return View("admin.$this->model.view", ['getStatusAccrdingtoOrderstatusForAdmin'=>$getStatusAccrdingtoOrderstatusForAdmin,'order' => $order, 'orderstatushistory' => $orderstatushistory, 'basic_status' => $basic_status, 'refundRequests' => $refundRequests]);
     }
 
     public function change_status(Request $request)
     {
+
         DB::beginTransaction();
         try {
             $id = $request->id;
@@ -397,28 +375,28 @@ class OrderController extends Controller
 
             $awb_number = $request->awb_number;
             $tracking_url = $request->tracking_url;
-            $shippingType = $request->shipping_type; 
             $delivery_partner_name = $request->delivery_partner_name;
+            $shippingType = $request->shipping_type; 
             $remark = strip_tags($request->remark);
             $order = Order::find($id);
 
             $orderStatusId = OrderStatus::where('slug', $status)->value('id');
             $orderstatushistory   = new OrderStatusHistory;
-
             $order->status = $status;
             if($status == "shipped"){
                 $order->awb_number = $awb_number;
                 $order->tracking_url = $tracking_url;
                 $order->delivery_partner_name = $delivery_partner_name;
             }
-            
             $order->delivery_partner_name = $delivery_partner_name;
             $order->save();
 
+            //  All Order Items update status
             $orderStatusArr = OrderStatus::where('slug',$status)->first();
             if(!empty($orderStatusArr)){
                 $orderStatus =  $orderStatusArr->id;
             }
+            
             if($status == "shipped"){
                 OrderItem::where('order_id', $id)->update([
                     'status' => $status,
@@ -431,13 +409,14 @@ class OrderController extends Controller
             }
             else{
                 OrderItem::where('order_id', $id)->update([
-                'status' => $status,
-                'remark' => $remark,
-                'order_status_id' => $orderStatus
-            ]);
-            }            
+                    'status' => $status,
+                    'remark' => $remark,
+                    'order_status_id' => $orderStatus
+                ]);
+            } 
 
-            info("---------order records----------",[$order]); 
+            //  All Order Items update status
+
             
             $orderstatushistory->order_id = $id;
             $orderstatushistory->user_id = $order->user_id;
@@ -465,60 +444,7 @@ class OrderController extends Controller
                     $total_discount += $order->coupon_discount;
                 }
 
-                // Fetch addresses
-                //if (isset($order['billing_address_id'])) { 
-                  //  $billing_id = $order['billing_address_id'];
-                    $billAddress = UserAddress::getShippingAddressByUserID('billing', $order->user_id);
-               // }
-               // if (isset($order['shipping_address_id'])) {
-                 //   $shipping_id = $order['shipping_address_id'];
-                    $shipAddress = UserAddress::getShippingAddressByUserID('shipping', $order->user_id);
-               // }
-                // Create Shiprocket Order
-                $addresses = array_merge($billAddress, $shipAddress);
-                if ($order->payment_method == 'cod') {
-                    $payment_method = 'cod';
-                } else {
-                    $payment_method = 'Prepaid';
-                }
-                $shipDetails = [
-                    "order_id" => $id,
-                    "order_date" => date('Y-m-d H:i:s', strtotime($order->created_at)),
-                    "pickup_location" => "Primary",
-                    "shipping_is_billing" => false,
-                    "order_items" => $shippingItems,
-                    "payment_method" => $payment_method,
-                    "shipping_charges" => 0,
-                    "total_discount" => $total_discount,
-                    "sub_total" => $order->total,
-                    "length" => 0.5,
-                    "breadth" => 0.5,
-                    "height" => 0.5,
-                    "weight" => $order->total_weight
-                ];
-                $shippingDetails = array_merge($shipDetails, $addresses);
-                $token = Shiprocket::getToken();
-                // dd($token); // This will dump the token for testing
-                $shiprocketResponse = Shiprocket::order($token)->create($shippingDetails);
-
-                // Log::info('Shiprocket Response: ', $shiprocketResponse->toArray());
-
-                //  dd($shiprocketResponse);
-                // Check Shiprocket response
-                // echo "<pre>"; print_r($shiprocketResponse); 
-                //   die;
-
-                // Get order and shipment IDs
-                $shiprocket_order_id = !empty($shiprocketResponse['order_id']) ? $shiprocketResponse['order_id'] : '';
-                $shiprocket_shipment_id = !empty($shiprocketResponse['shipment_id']) ? $shiprocketResponse['shipment_id'] : '';
-
-                // Update order with Shiprocket IDs
-                if (!empty($shiprocket_shipment_id)) {
-                    Order::where('id', $id)->update([
-                        'shiprocket_order_id' => $shiprocket_order_id,
-                        'shiprocket_shipment_id' => $shiprocket_shipment_id
-                    ]);
-                }
+                
                 $userData = User::where('id',$order->user_id)->first();
                 $orderitem = OrderItem::where('order_id',$order->id)->get();
                 info("order Item-----Controller---",[$orderitem]); 
@@ -562,13 +488,11 @@ class OrderController extends Controller
                   info("------orderdata-------controller",[$orderitem]); 
                 $this->mailService->orderOutForDelivery($userData,$orderitem);
             }
-
             if($status == "delivered"){
                 $userData = User::where('id',$order->user_id)->first();
                 $orderitem = OrderItem::where('order_id',$order->id)->get();
                 $this->mailService->orderDelivered($userData,$orderitem);
             }
-
             if($status == "cancelled"){
                 $userData = User::where('id',$order->user_id)->first();
                 $orderitem = OrderItem::where('order_id',$order->id)->get();
@@ -613,6 +537,7 @@ class OrderController extends Controller
 
                 if ($shippingType == 'Manual') {
                     $orderItem->awb_number = $request->awb_number;
+                    $orderItem->tracking_url = $request->tracking_url;
                     $orderItem->courier_id = $request->courier_id;
                     $orderItem->remark = $request->remark;
                 } else {
@@ -714,7 +639,7 @@ class OrderController extends Controller
                 $ordermainstatus = 'pending';
             }
 
-            Order::where('id', $ordermain->id)->update(['status' => $ordermainstatus]);
+            Order::where('id', $ordermain->id)->update(['status' => $ordermainstatus, 'awb_number'=>$request->awb_number, 'tracking_url'=>$request->tracking_url]);
             
             EmailHelper::getEmailTemplate($slug, $orderItem, $ordermain);
             DB::commit();
@@ -880,58 +805,36 @@ class OrderController extends Controller
         return $responseArr['token'] ?? '';
     }
 
-    public function generateNewInvoiceOld(Request $request)
-    {
-
-        $orderDetail = Order::findOrFail($request->id);
-
-        $settings = Setting::pluck('value', 'key');
-        $invoiceSetting = InvoiceSetting::first();
-        //$socialLinks = Setting::where([['key','like','Social%']])->get();
-        $order = Order::with('items')->where('orders.id', $request->id)->leftJoin('users', 'users.id', 'orders.user_id')->select('orders.*', 'users.name as user_name', 'users.email as user_email')->first();
-        $currency = Currency::where('currency_code', $order->currency_code)->value('currency_code');
-        // dd($currency);
-        $pdf = PDF::loadView('invoices.order_new_invoice', ['order' => $order, 'currency' => $currency, 'settings' => $settings, 'invoiceSetting' => $invoiceSetting]);
-        // $path = Config('constant.ORDER_INVOICE_ROOT_PATH') . $request->id."_invoice.pdf";
-        $filename = $request->id . "_invoice.pdf";
-
-        if (!file_exists(Config('constant.ORDER_INVOICE_ROOT_PATH'))) {
-            mkdir(Config('constant.ORDER_INVOICE_ROOT_PATH'), 0755, true);
-        }
-
-        $invoiceDirectory = Config('constant.ORDER_INVOICE_ROOT_PATH') . $filename;
-        //$pdf->save($invoiceDirectory);
-        return $pdf->stream($filename);
-    }
+  
 
     public function generateNewInvoice(Request $request)
     {
         $order = Order::where('orders.id', $request->id)->leftJoin('users', 'users.id', 'orders.user_id')->select('orders.*', 'users.name as user_name', 'users.email as user_email')->first();
         $checkout_data = OrderItem::with(['product', 'itemTax'])->where('order_id', $request->id)->get();
-        $GSTIN = config('Site.GSTIN');
-        $GSTIN = empty($GSTIN) ? $GSTIN : Setting::where('key','Site.GSTIN')->value('value');
+        $GSTIN = Setting::where('key','Site.GSTIN')->value('value');
+        $PAN = Setting::where('key','Site.PAN')->value('value');
+        $GSTIN = !empty($GSTIN) ? $GSTIN : config('Site.GSTIN');
+        $PAN = !empty($PAN) ? $PAN : config('Site.PAN');
         $ordertype = 'order';
+        //echo $GSTIN;die;
         $currency = Currency::where('currency_code', $order->currency_code)->value('symbol');
         $supplySetting = InvoiceSetting::with(['country', 'state', 'city'])
             ->where('is_active', 1)
-            ->first();     
+            ->first();
         $ordertype = "order";
+        //$randonNum = rand(1000, 9999);
         return view('invoices.order_new_invoice', [
             'checkout_data' => $checkout_data,
             'order' => $order,
             'currency' => $currency,
             'GSTIN' => $GSTIN,
+            'PAN' => $PAN,
             'supplySetting' => $supplySetting,
             'ordertype' => $ordertype
         ]);
         exit;
-        $pdf = PDF::loadView('invoices.order_new_invoice', ['checkout_data' => $checkout_data, 'order' => $order, 'currency' => $currency, 'GSTIN' => $GSTIN, 'supplySetting' => $supplySetting,'ordertype'=>$ordertype]);
-        //$path = Config('constant.ORDER_INVOICE_ROOT_PATH') . $request->id . $randonNum . "_invoice.pdf";
-        /* $invoiceDirectory = Config('constant.ORDER_INVOICE_ROOT_PATH');
-        if (!file_exists($invoiceDirectory)) {
-            mkdir($invoiceDirectory, 0755, true);
-        } */
-        $filename = $request->id . "_invoice.pdf";
+        $pdf = PDF::loadView('invoices.order_new_invoice', ['checkout_data' => $checkout_data, 'order' => $order, 'currency' => $currency, 'GSTIN' => $GSTIN, 'PAN' => $PAN, 'supplySetting' => $supplySetting,'ordertype'=>$ordertype]);
+           $filename = $request->id . "_invoice.pdf";
         return $pdf->stream($filename);
     }
 
@@ -943,16 +846,18 @@ class OrderController extends Controller
         }
 
         $itemsData = OrderItem::with(['product', 'itemTax', 'order'])->whereIn('id', $request->ids)->get();
-        //prx($itemsData);
+        
         $ordertype = 'item';
-        $GSTIN = config('Site.GSTIN');
-        $GSTIN = empty($GSTIN) ? $GSTIN : Setting::where('key','Site.GSTIN')->value('value');
+        $GSTIN = Setting::where('key','Site.GSTIN')->value('value');
+        $PAN = Setting::where('key','Site.PAN')->value('value');
+        $GSTIN = !empty($GSTIN) ? $GSTIN : config('Site.GSTIN');
+        $PAN = !empty($PAN) ? $PAN : config('Site.PAN');
         $currency = Currency::where('currency_code', 'INR')->value('symbol');        
         $supplySetting = InvoiceSetting::with(['country', 'state', 'city'])
             ->where('is_active', 1)
             ->first();
 
-        $pdf = PDF::loadView('invoices.order_bulk_items_invoice', ['itemsData' => $itemsData, 'currency' => $currency, 'GSTIN' => $GSTIN, 'supplySetting' => $supplySetting,'ordertype'=>$ordertype]);
+        $pdf = PDF::loadView('invoices.order_bulk_items_invoice', ['itemsData' => $itemsData, 'currency' => $currency, 'GSTIN' => $GSTIN, 'PAN' => $PAN, 'supplySetting' => $supplySetting,'ordertype'=>$ordertype]);
         
         $filename = $request->id . "_invoice.pdf";
         //return $pdf->stream($filename);
@@ -963,29 +868,28 @@ class OrderController extends Controller
         ]);
     }
 
+
+
+
     public function generateItemsInvoice(Request $request)
     {
 
         $order = Order::where('orders.id', $request->id)->leftJoin('users', 'users.id', 'orders.user_id')->select('orders.*', 'users.name as user_name', 'users.email as user_email')->first();
         $checkout_data = OrderItem::with(['product', 'itemTax'])->whereIn('id', $request->ids)->get();
-        $GSTIN = config('Site.GSTIN');
-        $GSTIN = empty($GSTIN) ? $GSTIN : Setting::where('key','Site.GSTIN')->value('value');
+        $phone_number = Setting::where('key','Site.phone_number')->value('value');
+        $GSTIN = Setting::where('key','Site.GSTIN')->value('value');
+        $PAN = Setting::where('key','Site.PAN')->value('value');
+        $GSTIN = !empty($GSTIN) ? $GSTIN : config('Site.GSTIN');
+        $PAN = !empty($PAN) ? $PAN : config('Site.PAN');
         $currency = Currency::where('currency_code', $order->currency_code)->value('symbol');
         $supplySetting = InvoiceSetting::with(['country', 'state', 'city'])
             ->where('is_active', 1)
             ->first();
         $ordertype = 'item';
         $randonNum = rand(1000, 9999);
-        $pdf = PDF::loadView('invoices.order_new_invoice', ['checkout_data' => $checkout_data, 'order' => $order, 'currency' => $currency, 'GSTIN' => $GSTIN, 'supplySetting' => $supplySetting,'ordertype'=>$ordertype]);
+        $pdf = PDF::loadView('invoices.order_new_invoice', ['checkout_data' => $checkout_data, 'order' => $order, 'currency' => $currency, 'GSTIN' => $GSTIN, 'PAN' => $PAN, 'phone_number' => $phone_number, 'supplySetting' => $supplySetting,'ordertype'=>$ordertype]);
         $path = Config('constant.ORDER_INVOICE_ROOT_PATH') . $request->id . $randonNum . "_invoice.pdf";
-        //$invoiceDirectory = Config('constant.ORDER_INVOICE_ROOT_PATH');
-        //if (!file_exists($invoiceDirectory)) {
-        //   mkdir($invoiceDirectory, 0755, true);
-        //}
-        //$filename = $request->id . "_invoice.pdf";
-        //return $pdf->stream($filename);
-
-        
+            
         $pdfContent = $pdf->download()->getOriginalContent();
         return response()->json([
             'file' => base64_encode($pdfContent),
@@ -993,80 +897,133 @@ class OrderController extends Controller
         ]);
     }
 
-    // public function generateBulkInvoice(Request $request)
-    // {
-    //     if(isset($request->order)){
-    //         foreach($request->order as $key=> $order_id){
-    //             $orders[$key] = Order::with('items')->where('orders.id',$order_id)->leftJoin('users','users.id','orders.user_id')->select('orders.*','users.name as user_name','users.email as user_email')->first();
-    //             $currencies[$key] = Currency::where('currency_code',$orders[$key]->currency_code)->value('symbol') ;
-    //         }
-    //     }
-    //     // dd($currency);
-    //     $pdf = PDF::loadView('invoices.bulk_order_invoice', ['all_orders' => $orders,'currency' => $currencies ]);
 
-
-
-    //     $invoiceDirectory = public_path(Config('constant.ORDER_INVOICE_ROOT_PATH'));
-    //     $path = $invoiceDirectory . "bulk_invoice.pdf";
-
-    //     if (!file_exists($invoiceDirectory)) {
-    //         mkdir($invoiceDirectory, 0755, true);
-    //     }
-
-    //     $pdf->save($path);
-    //     // $path = Config('constant.ORDER_INVOICE_ROOT_PATH') . $request->id."_invoice.pdf";
-    //     // $invoiceDirectory = Config('constant.ORDER_INVOICE_ROOT_PATH');
-    //     // if (!file_exists($invoiceDirectory)) {
-    //     //     mkdir($invoiceDirectory, 0755, true);
-    //     // }
-    //     // $filename = "bulk_invoice.pdf";
-    //     // return $pdf->stream($filename);
-
-    //     $publicPath = Config('constant.ORDER_INVOICE_ROOT_PATH') ."bulk_invoice.pdf";
-    //     $pdfUrl = asset($publicPath);  // Use asset() to generate a URL
-
-    //     return response()->json(['pdf_url' => $pdfUrl]);
-    // }
 
     public function generateBulkInvoice(Request $request)
-    {
-        if ($request->isMethod('post')) {
-            $orders = [];
-            $currencies = [];
-
-            if ($request->has('order')) {
-                foreach ($request->order as $order_id) {
-                    $order = Order::with('items', 'currency')
-                        ->where('orders.id', $order_id)
-                        ->leftJoin('users', 'users.id', 'orders.user_id')
-                        ->select('orders.*', 'users.name as user_name', 'users.email as user_email')
-                        ->first();
-
-                    $orders[] = $order;
-                    $currencies[] = Currency::where('currency_code', $order->currency_code)->value('symbol');
-                }
-            }
-            // dd($orders);
-            $pdf = PDF::loadView('invoices.bulk_order_invoice', ['all_orders' => $orders, 'currency' => $currencies]);
-
-            $invoiceDirectory = public_path(Config('constant.ORDER_INVOICE_ROOT_PATH'));
-
-            if (!file_exists($invoiceDirectory)) {
-                mkdir($invoiceDirectory, 0755, true);
-            }
-
-            $path = $invoiceDirectory . "bulk_invoice.pdf";
-            $pdf->save($path);
-
-            $pdfUrl = asset(Config('constant.ORDER_INVOICE_ROOT_PATH') . "bulk_invoice.pdf");
-
-            return response()->json(['pdf_url' => $pdfUrl]);
-        }
+{
+    if (!$request->isMethod('post')) {
+        return response()->json([
+            'status' => false,
+            'message' => 'Invalid request method.'
+        ], 405);
     }
 
-    public function exportOrders()
+    // Get selected order IDs
+    $orderIds = $request->input('order', []);
+
+    if (empty($orderIds) || !is_array($orderIds)) {
+        return response()->json([
+            'status' => false,
+            'message' => 'Please select at least one order.'
+        ], 422);
+    }
+
+    // Fetch orders with related items and products
+    $orders = Order::with([
+        'items.product',
+        'currency'
+    ])
+        ->leftJoin('users', 'users.id', '=', 'orders.user_id')
+        ->whereIn('orders.id', $orderIds)
+        ->select(
+            'orders.*',
+            'users.name as user_name',
+            'users.email as user_email'
+        )
+        ->get();
+
+    if ($orders->isEmpty()) {
+        return response()->json([
+            'status' => false,
+            'message' => 'No orders found.'
+        ], 404);
+    }
+
+    // Fetch all required currency symbols in one query
+    $currencySymbols = Currency::whereIn(
+        'currency_code',
+        $orders->pluck('currency_code')->filter()->unique()
+    )->pluck('symbol', 'currency_code');
+
+    // Attach currency symbol to each order
+    foreach ($orders as $order) {
+        $order->currency_symbol =
+            $currencySymbols[$order->currency_code] ?? null;
+    }
+
+    // Generate PDF
+    $pdf = PDF::loadView('invoices.bulk_order_invoice', [
+        'all_orders' => $orders,
+    ]);
+
+    // Set A4 portrait
+    $pdf->setPaper('A4', 'portrait');
+
+    // Create invoice directory if it doesn't exist
+    $invoiceDirectory = public_path(
+        Config('constant.ORDER_INVOICE_ROOT_PATH')
+    );
+
+    if (!file_exists($invoiceDirectory)) {
+        mkdir($invoiceDirectory, 0755, true);
+    }
+
+    // Generate unique PDF filename to prevent file locking
+    $fileName = 'bulk_invoice_' .
+        now()->format('YmdHis') . '_' .
+        uniqid() . '.pdf';
+
+    // Full file path
+    $path = $invoiceDirectory . DIRECTORY_SEPARATOR . $fileName;
+
+    // Save PDF
+    $pdf->save($path);
+
+    // Generate PDF URL
+    $pdfUrl = asset(
+        Config('constant.ORDER_INVOICE_ROOT_PATH') . $fileName
+    );
+
+    return response()->json([
+        'status' => true,
+        'pdf_url' => $pdfUrl
+    ]);
+}
+
+    public function exportOrders(Request $request)
     {
-        return Excel::download(new OrdersExport, 'orders.xlsx');
+        $orders = $this->applyOrderFilters(Order::query(), $request);
+
+        return Excel::download(new OrdersExport($orders), 'orders.xlsx');
+    }
+
+    private function applyOrderFilters(Builder $query, Request $request): Builder
+    {
+        if ($request->filled('date_from')) {
+            $query->whereDate('orders.created_at', '>=', $request->input('date_from'));
+        }
+
+        if ($request->filled('date_to')) {
+            $query->whereDate('orders.created_at', '<=', $request->input('date_to'));
+        }
+
+        if ($request->filled('order_number')) {
+            $query->where('orders.order_number', 'like', '%' . $request->input('order_number') . '%');
+        }
+
+        if ($request->filled('status')) {
+            $query->where('orders.status', $request->input('status'));
+        }
+
+        if ($request->filled('payment_status')) {
+            $query->where('orders.payment_status', $request->input('payment_status'));
+        }
+
+        if ($request->filled('payment_method')) {
+            $query->where('orders.payment_method', $request->input('payment_method'));
+        }
+
+        return $query;
     }
 
     public function exportOrderItems(Request $request)

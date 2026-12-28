@@ -108,12 +108,11 @@
                                     {{ $errors->first('name') }}
                                 </div>
                             @endif
+                            <span id="productNameError"></span>
                         </div>
-                        <span id="productNameError"></span>
                     </div>
-
-                    
-                    <div class="col-md-4 mb-3">
+                     
+                     <div class="col-md-4 mb-3">
                         <div class="form-group">
                             <label for="status">Status <span class="text-danger">*</span></label>
                             <select name="status" id="status" class="form-control">
@@ -125,7 +124,6 @@
                         </div>
                         <span id="productStatusError"></span>
                     </div>
-                    
                     <!-- Add Code of Mohit -->
                     <div class="col-md-4  mb-3">
                         <div class="form-group">
@@ -154,11 +152,16 @@
                                     <span id="skuError" class="text text-danger"></span>   
                                 </div>
                             </div>
-
+                            @php
+                                $categorHSN = $product->mainChildCategory?->hsn
+                                    ?? $product->mainSubCategory?->hsn
+                                    ?? $product->mainCategory?->hsn
+                                    ?? null;
+                            @endphp
                             <div class="col  mb-3">
                                 <div class="form-group">
                                     <label for="hsn">HSN</label>
-                                    <input type="text" class="form-control" id="hsn" name="hsn" placeholder="HSN" value="{{ $product->hsn }}">
+                                    <input type="text" class="form-control" id="hsn" name="hsn" placeholder="HSN" value="{{ $product->hsn ? $product->hsn : $categorHSN }}">
                                 </div>
                             </div>
 
@@ -919,14 +922,13 @@
             var globalBuyingPrice = $('#buying_price').val(); 
             var globalQty = $('#qty').val(); 
             var globalProductName = $('#product_name').val(); 
-
-            var globalProductStatus = $('#status').val(); 
-
+            var globalProductStatus = $('#status').val();
+            
             if(globalProductName == '' || globalProductName == null || globalProductName.length < 3 || globalProductName.length > 254){
                 $('#productNameError').text("Please Enter Product Name");
                 return false;  
             }
-
+            
             if(globalProductStatus == '' || globalProductStatus == null){
                 $('#productStatusError').text('Please Select any status'); 
                 return false; 
@@ -942,7 +944,7 @@
                   return false; 
             }
 
-            if(globalQty == '' || globalQty == null || globalQty == 0){ 
+            if(globalQty == '' || globalQty == null){
                 $('#qtyError').text("Please Enter Product Quantity"); 
                   return false; 
             }

@@ -23,6 +23,7 @@
 
 <div class="row">
     <div class="col-xl-12">
+       
         <form action="{{route('admin-'.$model.'.update',base64_encode($shipping_company->id))}}" method="post" id="shippingcompanyForm"
             enctype="multipart/form-data">
             @csrf
@@ -32,26 +33,86 @@
                         Edit Shipping Company
                     </div>
                 </div>
-                <div class="card-body">
-                    <div class="row">
-                        <div class="col-xl-6">
-                            <div class="card-body p-0">
+       
+<div class="card-body">
+    <div class="row">
 
-                                <div class="mb-3">
-                                    <label for="name" class="form-label"><span class="text-danger">* </span>Name</label>
-                                    <input type="text" class="form-control" id="edit_name" name="name"
-                                        placeholder="Enter Name" value="{{ $shipping_company->name }}">
-                                </div>
-                                @if ($errors->has('name'))
-                                <div class="invalid-feedback">
-                                    {{ $errors->first('name') }}
-                                </div>
-                                @endif
+        <!-- Name -->
+        <div class="col-xl-6 col-md-6">
+            <div class="mb-3">
+                <label for="edit_name" class="form-label">
+                    <span class="text-danger">* </span>Name
+                </label>
+                <input type="text"
+                    class="form-control @error('name') is-invalid @enderror"
+                    id="edit_name"
+                    name="name"
+                    placeholder="Enter Name"
+                    value="{{ old('name', $shipping_company->name) }}">
 
-                            </div>
-                        </div>
+                @if ($errors->has('name'))
+                    <div class="invalid-feedback">
+                        {{ $errors->first('name') }}
                     </div>
-                </div>
+                @endif
+            </div>
+        </div>
+
+        <!-- Tracking URL -->
+        <div class="col-xl-6 col-md-6">
+            <div class="mb-3">
+                <label for="edit_tracking_url" class="form-label">
+                    <span class="text-danger">* </span>Tracking URL
+                </label>
+                <input type="url"
+                    class="form-control @error('tracking_url') is-invalid @enderror"
+                    id="edit_tracking_url"
+                    name="tracking_url"
+                    placeholder="Enter Tracking URL"
+                    value="{{ old('tracking_url', $shipping_company->tracking_url) }}">
+
+                @if ($errors->has('tracking_url'))
+                    <div class="invalid-feedback">
+                        {{ $errors->first('tracking_url') }}
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        <!-- Status -->
+        <div class="col-xl-6 col-md-6">
+            <div class="mb-3">
+                <label for="edit_status" class="form-label">
+                    <span class="text-danger">* </span>Status
+                </label>
+                <select
+                    class="form-select @error('status') is-invalid @enderror"
+                    id="edit_status"
+                    name="status">
+
+                    <option value="1"
+                        {{ old('status', $shipping_company->status) == '1' ? 'selected' : '' }}>
+                        Active
+                    </option>
+
+                    <option value="0"
+                        {{ old('status', $shipping_company->status) == '0' ? 'selected' : '' }}>
+                        Inactive
+                    </option>
+
+                </select>
+
+                @if ($errors->has('status'))
+                    <div class="invalid-feedback">
+                        {{ $errors->first('status') }}
+                    </div>
+                @endif
+            </div>
+        </div>
+
+    </div>
+</div>
+
             </div>
 
             <div class="px-4 py-3 border-top border-block-start-dashed d-sm-flex justify-content-end">

@@ -99,6 +99,7 @@
                         <th class="sortable" data-column="name">Media Type <i class="sort-icon ri-sort-asc"></i></th>
                         <th class="sortable" data-column="coupon_type">Media Url <i class="sort-icon ri-sort-asc"></i></th>
                         <th class="sortable" data-column="coupon_type">Title <i class="sort-icon ri-sort-asc"></i></th>
+                        <th class="sortable" data-column="device_type">Device Type <i class="sort-icon ri-sort-asc"></i></th>
                         <th class="sortable" data-column="is_active">Status <i class="sort-icon ri-sort-asc"></i>
                         </th>
                         <th>Action </th>

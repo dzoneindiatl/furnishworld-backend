@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use Exception;
 use App\Models\ShippingCompany;
+use App\Models\ShippingArea;
+use App\Models\Couriers;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -32,8 +34,8 @@ class ShippingCompanyController extends Controller
     public function index(Request $request)
     {
         try {
-            $DB = ShippingCompany::query();
-            $sortBy = $request->input('sortBy') ? $request->input('sortBy') : 'shipping_companies.created_at';
+            $DB = Couriers::query();
+            $sortBy = $request->input('sortBy') ? $request->input('sortBy') : 'couriers.created_at';
             $order = $request->input('order') ? $request->input('order') : 'DESC';
             $offset = !empty($request->input('offset')) ? $request->input('offset') : 0 ;
             $limit =  !empty($request->input('limit')) ? $request->input('limit') : Config("Reading.records_per_page");
@@ -57,21 +59,21 @@ class ShippingCompanyController extends Controller
                 if ((!empty($searchData['date_from'])) && (!empty($searchData['date_to']))) {
                     $dateS = $searchData['date_from'];
                     $dateE = $searchData['date_to'];
-                    $DB->whereBetween('shipping_companies.created_at', [$dateS . " 00:00:00", $dateE . " 23:59:59"]);
+                    $DB->whereBetween('couriers.created_at', [$dateS . " 00:00:00", $dateE . " 23:59:59"]);
                 } elseif (!empty($searchData['date_from'])) {
                     $dateS = $searchData['date_from'];
-                    $DB->where('shipping_companies.created_at', '>=', [$dateS . " 00:00:00"]);
+                    $DB->where('couriers.created_at', '>=', [$dateS . " 00:00:00"]);
                 } elseif (!empty($searchData['date_to'])) {
                     $dateE = $searchData['date_to'];
-                    $DB->where('shipping_companies.created_at', '<=', [$dateE . " 00:00:00"]);
+                    $DB->where('couriers.created_at', '<=', [$dateE . " 00:00:00"]);
                 }
                 foreach ($searchData as $fieldName => $fieldValue) {
                     if ($fieldValue != "") {
                         if ($fieldName == "name") {
-                            $DB->where("shipping_companies.name", 'like', '%' . $fieldValue . '%');
+                            $DB->where("couriers.name", 'like', '%' . $fieldValue . '%');
                         }
-                        if ($fieldName == "is_active") {
-                            $DB->where("shipping_companies.is_active", $fieldValue);
+                        if ($fieldName == "status") {
+                            $DB->where("couriers.status", $fieldValue);
                         }
                     }
                 }
@@ -104,46 +106,74 @@ class ShippingCompanyController extends Controller
         }
     }
 
-    public function store(Request $request)
-    {
-        try {
-            $formData = $request->all();
-            if (!empty($formData)) {
-                $validator = Validator::make(
-                    $request->all(),
-                    array(
-                        'name' => 'required',
-                    ),
-                    array(
-                        "name.required" => trans("The name field is required."),
-                    )
-                );
-                if ($validator->fails()) {
-                    return Redirect::back()->withErrors($validator)->withInput();
+   
+public function store(Request $request)
+{
+    try {
+        $formData = $request->all();
+
+        if (!empty($formData)) {
+
+            $validator = Validator::make(
+                $request->all(),
+                array(
+                    'name'         => 'required',
+                    'tracking_url' => 'required|url',
+                    'status'       => 'required|in:0,1',
+                ),
+                array(
+                    "name.required"         => trans("The name field is required."),
+                    "tracking_url.required" => trans("The tracking URL field is required."),
+                    "tracking_url.url"      => trans("Please enter a valid tracking URL."),
+                    "status.required"       => trans("The status field is required."),
+                    "status.in"             => trans("Please select a valid status."),
+                )
+            );
+
+            if ($validator->fails()) {
+                return Redirect::back()->withErrors($validator)->withInput();
+            } else {
+
+                DB::beginTransaction();
+
+                $obj = new Couriers;
+                $obj->name         = $request->input('name');
+                $obj->tracking_url = $request->input('tracking_url');
+                $obj->status       = $request->input('status');
+
+                $obj->save();
+
+                $lastId = $obj->id;
+
+                if (!empty($lastId)) {
+                    DB::commit();
                 } else {
-                    DB::beginTransaction();
-                    $obj                                = new ShippingCompany;
-                    $obj->name                          = $request->input('name');
-                    $obj->save();
+                    DB::rollback();
 
-                    $lastId = $obj->id;
+                    Session()->flash('flash_notice', 'Something Went Wrong');
 
-                    if(!empty($lastId)){
-                        DB::commit();
-                    }else{
-                        DB::rollback();
-                        Session()->flash('flash_notice', 'Something Went Wrong');
-                        return Redirect::route('admin-shipping-companies.index');
-                    }
-
-                    return redirect()->route('admin-shipping-companies.index')->with('success', 'Shipping Company created successfully');
+                    return Redirect::route('admin-shipping-companies.index');
                 }
+
+                return redirect()
+                    ->route('admin-shipping-companies.index')
+                    ->with('success', 'Shipping Company created successfully');
             }
-        } catch (Exception $e) {
-            Log::error($e);
-            return redirect()->back()->with(['error' => 'Something is wrong', 'error_msg' => $e->getMessage()]);
         }
+
+    } catch (Exception $e) {
+
+        DB::rollback();
+
+        Log::error($e);
+
+        return redirect()->back()->with([
+            'error'     => 'Something is wrong',
+            'error_msg' => $e->getMessage()
+        ]);
     }
+}
+
 
     public function edit(Request $request, $token = null)
     {
@@ -153,7 +183,7 @@ class ShippingCompanyController extends Controller
 
                 $categoryId = base64_decode($token);
 
-                $shipping_company = ShippingCompany::find($categoryId);
+                $shipping_company = Couriers::find($categoryId);
 
                 return View("admin.$this->model.edit", compact('shipping_company'));
             }
@@ -174,7 +204,7 @@ class ShippingCompanyController extends Controller
                 return redirect()->route('admin-'.$this->model . ".index");
             }
 
-            $shipping_company = ShippingCompany::find($categoryId);
+            $shipping_company = Couriers::find($categoryId);
             if (empty($shipping_company)) {
                 return View("admin.$this->model.edit");
             } else {
@@ -184,9 +214,11 @@ class ShippingCompanyController extends Controller
                         $request->all(),
                         array(
                             'name' => 'required',
+                            'tracking_url'=>'required',
                         ),
                         array(
                             "name.required" => trans("The name field is required."),
+                             "tracking_url.required" => trans("The tracking url field is required."),
                         )
                     );
                     if ($validator->fails()) {
@@ -195,6 +227,8 @@ class ShippingCompanyController extends Controller
                         DB::beginTransaction();
                         $obj                                = $shipping_company;
                         $obj->name                          = $request->input('name');
+                        $obj->tracking_url                  = $request->input('tracking_url');
+                        $obj->status                          = $request->input('status');
                         $obj->save();
                         $lastId = $obj->id;
                         if(!empty($lastId)){
@@ -222,12 +256,12 @@ class ShippingCompanyController extends Controller
             if (!empty($token)) {
                 $categoryId = base64_decode($token);
             }
-            $category = ShippingCompany::find($categoryId);
+            $category = Couriers::find($categoryId);
             if (empty($category)) {
                 return Redirect()->route($this->model . '.index');
             }
             if ($category) {
-                ShippingCompany::where('id', $categoryId)->delete();
+                Couriers::where('id', $categoryId)->delete();
                 ShippingArea::where('shipping_company_id',$categoryId)->delete();
 
                 Session()->flash('flash_notice', trans("Shipping Company has been removed successfully."));

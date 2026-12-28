@@ -8,7 +8,7 @@ config(["Contact.map_script"=>""]);
 config(["Contact.phone_icon"=>"fa fa-mobile"]);
 config(["Contact.whatsapp_icon"=>"fa fa-whatsapp"]);
 config(["Contact.whatsapp_message"=>"Hello, I would like to inquire about your products."]);
-config(["Contact.whatsapp_number"=>"+91 9001802322"]);
+config(["Contact.whatsapp_number"=>"919166823229"]);
 config(["Currency.exchange_rate_api_key"=>"66269250be924da54fa10a42"]);
 config(["Currency.use_usd_except_india"=>"0"]);
 config(["Homepage.about_footer"=>"Here you can read some details about a nifty little lifecycle of your order&#39;s journey from the time you place your order to your new treasures arriving at your doorstep 1."]);
@@ -74,12 +74,12 @@ config(["Reading.default_currency"=>"₹"]);
 config(["Reading.records_per_page"=>"10"]);
 config(["Referral.receiver"=>"100"]);
 config(["Referral.sender"=>"180"]);
-config(["Site.admin_logo"=>"AUG2026/1787735982-settings.webp"]);
+config(["Site.admin_logo"=>"JUL2026/1783430878-settings.webp"]);
 config(["Site.CIN"=>""]);
 config(["Site.copyright"=>"© 2025&nbsp; Furnish World Design and Developed by <a href='https://dzoneindia.co.in/'>Dzone India</a>"]);
-config(["Site.fav_icon"=>"AUG2026/1787735982-settings.webp"]);
+config(["Site.fav_icon"=>"JUL2026/1783431931-settings.webp"]);
 config(["Site.from_email"=>"furnishworlds@gmail.com"]);
-config(["Site.GSTIN"=>""]);
+config(["Site.GSTIN"=>"08ANAPS7025E1Z3"]);
 config(["Site.invoice_terms"=>"<div><strong>Terms &amp; conditions</strong></div>
 &nbsp;<br />
 &nbsp;<br />
@@ -180,9 +180,9 @@ C. Limitation of Liability: We shall not be liable for any damages, losses, or e
 &nbsp;<br />
 D. Consequential Damages: In no event"]);
 config(["Site.landline"=>"9166823229"]);
-config(["Site.logo"=>"AUG2026/1787735982-settings.webp"]);
+config(["Site.logo"=>"SEP2026/1789215045-settings.png"]);
 config(["Site.order_receive_email"=>"furnishworlds@gmail.com"]);
-config(["Site.PAN"=>""]);
+config(["Site.PAN"=>"ANAPS7025E"]);
 config(["Site.phone_number"=>"+919001802322"]);
 config(["Site.title"=>"Welcome"]);
 config(["Social.facebook"=>"https://www.facebook.com/profile.php?id=61572108137148"]);
@@ -192,4 +192,4 @@ config(["Social.pinterest"=>"https://in.pinterest.com/"]);
 config(["Social.threads"=>"https://www.threads.net/"]);
 config(["Social.twitter"=>"https://twitter.com"]);
 config(["Social.whatsapp"=>"https://api.whatsapp.com/send?phone=9001802322"]);
-config(["Social.youtube"=>"https://www.youtube.com/watch?v=GBMtaXkmWQg"]);
+config(["Social.youtube"=>"https://www.youtube.com/watch?v=6LCngmXPMKU"]);

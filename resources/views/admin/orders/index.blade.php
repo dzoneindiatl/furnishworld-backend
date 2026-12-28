@@ -148,7 +148,7 @@
                             Search
                         </a>
                         @can('view_order')
-                            <a href="{{ route('admin-orders.export-orders') }}" class="btn btn-success"
+                            <a href="{{ route('admin-orders.export-orders', request()->only(['status', 'order_number', 'date_from', 'date_to', 'payment_status', 'payment_method'])) }}" class="btn btn-success"
                                 style="margin-right: 10px;">
                                 Export
                             </a>
@@ -161,21 +161,45 @@
                             <form id="listSearchForm" class="row mb-6">
                                 <div class="col-lg-3  mb-lg-5 mb-6">
                                     <label>Status</label>
-                                    <select name="status" class="form-control select2init"
-                                        value="{{ $searchVariable['status'] ?? '' }}">
-                                        <option value="">All</option>
-                                        @foreach ($status_array as $key => $value)
-                                            <option value="{{ $key }}"
-                                                {{ !empty($searchVariable) && $searchVariable['status'] == $key ? 'selected' : '' }}>
-                                                {{ $value['name'] ?? '' }}
-                                            </option>
-                                        @endforeach
-                                    </select>
+                                  <select name="status" class="form-control select2init">
+        <option value="">All</option>
+
+        @foreach ($status_array as $key => $value)
+            <option value="{{ $key }}"
+                {{ (string)($searchVariable['status'] ?? '') === (string)$key ? 'selected' : '' }}>
+                {{ is_array($value) ? ($value['name'] ?? ucwords(str_replace('-', ' ', $key))) : $value }}
+            </option>
+        @endforeach
+    </select>
                                 </div>
                                 <div class="col-lg-3 mb-lg-5 mb-6">
                                     <label>Order Number</label>
                                     <input type="text" class="form-control" name="order_number"
                                         placeholder="Order Number" value="{{ old('order_number',$searchVariable['order_number'] ?? request()->order_number) }}" >
+                                </div>
+                                <div class="col-lg-3 mb-lg-5 mb-6">
+                                    <label>Payment Status</label>
+                                    <select name="payment_status" class="form-control select2init">
+                                        <option value="">All</option>
+                                        @foreach ($paymentStatuses as $paymentStatus)
+                                            <option value="{{ $paymentStatus }}"
+                                                {{ request()->input('payment_status') == $paymentStatus ? 'selected' : '' }}>
+                                                {{ ucwords(str_replace(['_', '-'], ' ', $paymentStatus)) }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-lg-3 mb-lg-5 mb-6">
+                                    <label>Payment Method</label>
+                                    <select name="payment_method" class="form-control select2init">
+                                        <option value="">All</option>
+                                        @foreach ($paymentMethods as $paymentMethod)
+                                            <option value="{{ $paymentMethod }}"
+                                                {{ request()->input('payment_method') == $paymentMethod ? 'selected' : '' }}>
+                                                {{ ucwords(str_replace(['_', '-'], ' ', $paymentMethod)) }}
+                                            </option>
+                                        @endforeach
+                                    </select>
                                 </div>
                                 <div class="col-lg-3 mb-lg-5 mb-6">
                                     <label for="date_from" class="form-label"><span class="text-danger">* </span>Date
@@ -352,7 +376,9 @@
 
             // $('.basicstatus, .exchangedstatus, .shippedstatus','.statusChange').change(function() { alert('t1');
             $(document).on('change','.statusChange',function(){ 
+                var that = $(this);
                 var status = $(this).val();
+                var currentStatus = that.data('status');
                 var id = $(this).data('order');
                 var url = "{{ route('admin-orders.change-status') }}";
                 var inputHtml = '';
@@ -395,6 +421,29 @@
                             `;
                 } else if (status === 'refunded') {
                     let refundInfo = '';
+                    // if(refundRequests[id]){
+                    //     refund_mode = refundRequests[id]['refund_mode'];
+                    //     if(refund_mode == "account"){
+                    //         refundInfo = `
+                    //                     <p class="text-danger">Please copy below user bank details before submitting the refund request.</p>
+                    //                     <table class="table table-bordered mb-3">
+                    //                         <tr>
+                    //                             <td>User Refund Mode</td>
+                    //                             <td>Account Number</td>
+                    //                             <td>IFSC Code</td>
+                    //                             <td>Bank Name</td>
+                    //                         </tr>
+                    //                         <tr>
+                    //                             <td>Bank Channel</td>
+                    //                             <td>${refundRequests[id]['account_number']}</td>
+                    //                             <td>${refundRequests[id]['ifsc_code']}</td>
+                    //                             <td>${refundRequests[id]['bank_name']}</td>
+                    //                         </tr>
+                    //                     </table>
+                    //                 `;
+                    //     }
+                        
+                    // }
                     inputHtml = refundInfo + `
                                 <div>
                                     <div style="display: flex;justify-content: center;">
@@ -416,6 +465,7 @@
                         `;
                 }
 
+                // Status change confirmation
                 Swal.fire({
                     title: "Are you sure?",
                     text: "Want to change this status?",
@@ -449,19 +499,27 @@
                             // Ajax call for status update
                             if (remarkResult.isConfirmed) {
                                 console.log(remarkResult.value);
-                                if (remarkResult.value.shipping_type == 'Manual' && (!remarkResult.value.awb_number || !remarkResult.value.tracking_url || !remarkResult.value.delivery_partner_name)) {
+                                if (remarkResult.value.shipping_type == 'Manual' && (!
+                                        remarkResult.value.awb_number || !remarkResult.value
+                                        .tracking_url)) {
                                     that.val(currentStatus);
                                     Swal.fire("Cancelled",
                                         "Please fill all the required fields :)",
                                         "error");
                                     return;
-                                } else if (remarkResult.value.shipping_type =='Automatic' && (!remarkResult.value.auto_height || !remarkResult.value.auto_breadth || !remarkResult.value.auto_length)) {
+                                } else if (remarkResult.value.shipping_type ==
+                                    'Automatic' && (!remarkResult.value.auto_height || !
+                                        remarkResult.value.auto_breadth || !remarkResult
+                                        .value.auto_length)) {
                                     that.val(currentStatus);
                                     Swal.fire("Cancelled",
                                         "Please fill all the required fields :)",
                                         "error");
                                     return;
-                                } else if (remarkResult.value.shipping_type == 'Automatic' && (remarkResult.value.auto_height < 0.5 || remarkResult.value.auto_breadth < 0.5 || remarkResult.value.auto_length < 0.5)) {
+                                } else if (remarkResult.value.shipping_type ==
+                                    'Automatic' && (remarkResult.value.auto_height < 0.5 ||
+                                        remarkResult.value.auto_breadth < 0.5 ||
+                                        remarkResult.value.auto_length < 0.5)) {
                                     that.val(currentStatus);
                                     Swal.fire("Cancelled",
                                         "Height, length and breadth must each be greater than 0.5",
@@ -485,9 +543,11 @@
                                         status: status,
                                         remark: remarkResult.value.remark || null,
                                         awb_number: remarkResult.value.awb_number,
-                                        tracking_url: remarkResult.value.tracking_url,
-                                        delivery_partner_name: remarkResult.value.delivery_partner_name,
-                                        shipping_type: remarkResult.value.shipping_type                                             
+                                        tracking_url: remarkResult.value
+                                            .tracking_url,
+                                        delivery_partner_name: remarkResult.value
+                                            .delivery_partner_name,
+                                        shipping_type: remarkResult.value.shipping_type   
                                     },
                                     success: function(response) {
                                         console.log(response); 

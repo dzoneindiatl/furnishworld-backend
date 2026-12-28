@@ -183,6 +183,47 @@
                                                 </div>
                                                 @endif
                                             </div>
+                                            <div class="col-xl-3">
+                                                <label class="form-label d-block">Device Type</label>
+
+                                                <div class="form-check">
+                                                    <input
+                                                        type="radio"
+                                                        class="form-check-input @error('device_type') is-invalid @enderror"
+                                                        id="desktop"
+                                                        name="device_type"
+                                                        value="1"
+                                                        {{ old('device_type', $details->device_type ?? 1) == 1 ? 'checked' : '' }}
+                                                    >
+                                                    <label class="form-check-label" for="desktop">
+                                                        Desktop
+                                                    </label>
+                                                </div>
+
+                                                <div class="form-check">
+                                                    <input
+                                                        type="radio"
+                                                        class="form-check-input @error('device_type') is-invalid @enderror"
+                                                        id="mobile"
+                                                        name="device_type"
+                                                        value="2"
+                                                        {{ old('device_type', $details->device_type ?? 1) == 2 ? 'checked' : '' }}
+                                                    >
+                                                    <label class="form-check-label" for="mobile">
+                                                        Mobile
+                                                    </label>
+                                                </div>
+
+                                                @error('device_type')
+                                                    <div class="invalid-feedback d-block">
+                                                        {{ $message }}
+                                                    </div>
+                                                @enderror
+
+                                                <span class="text-hint">
+                                                    Note: Select Desktop or Mobile.
+                                                </span>
+                                            </div>
 
                                             <div class="col-xl-12 position">
                                                 <label for="description" class="form-label">Description</label>

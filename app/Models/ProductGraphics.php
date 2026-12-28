@@ -13,5 +13,6 @@ class ProductGraphics extends Model
 
     protected $fillable = ['is_front','is_back','is_variant_icon','product_id', 'variant_id','image_id', 'product_type', 'graphic_type', 'g_extention', 'g_size', 'g_length', 'status', 'graphic'];
 
+
     protected $dates = ['created_at', 'updated_at'];
 }

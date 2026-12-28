@@ -11,7 +11,7 @@ class ProductVariantSpecialization extends Model
 
     protected $table = 'product_variant_specifications'; 
 
-    protected $fillable = [
+      protected $fillable = [
         'id',
         'product_id',
         'variant_id',

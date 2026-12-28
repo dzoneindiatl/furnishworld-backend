@@ -94,7 +94,7 @@ class InvoiceSettingController extends Controller
 
     public function update(Request $request, $id)
     {
-        prx($id);
+        
         $request->validate([
             'invoice.country_id' => 'nullable|integer',
             'invoice.state_id'   => 'nullable|integer',

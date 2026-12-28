@@ -311,6 +311,8 @@ class ProductController extends Controller
     }*/
     public function index(Request $request)
     {
+        //echo "<pre>@@@"; print_r($request->all()); exit;
+
         session()->forget('varient_product_image');
         session()->forget('product_images');
         try {
@@ -318,8 +320,8 @@ class ProductController extends Controller
             $order = $request->input('order') ? $request->input('order') : 'desc';
             $offset = !empty($request->input('offset')) ? $request->input('offset') : 0;
             $limit = !empty($request->input('limit')) ? $request->input('limit') : Config("Referral.receiver");
-            $DB = Product::select('id', 'name', 'sku', 'product_type','short_description', 'slug', 'buying_price', 'selling_price', 'category_id', 'sub_category_id', 'main_category_id', 'main_sub_category_id', 'in_stock', 'is_featured', 'is_new_arrivals', 'is_new', 'trending', 'best_selling', 'best_seller', 'is_active', 'draf', 'qty')->orderBy("id",'DESC'); 
-            $categories = Category::whereNull('parent_id')->where('is_deleted',0)->get();
+            $DB = Product::select('id', 'name', 'sku', 'product_type','short_description', 'slug', 'buying_price', 'selling_price', 'category_id', 'sub_category_id', 'main_category_id', 'main_sub_category_id', 'in_stock', 'is_featured', 'is_new_arrivals', 'is_new', 'trending', 'best_selling', 'best_seller', 'is_active', 'draf', 'qty')->orderBy('id','DESC');
+             $categories = Category::whereNull('parent_id')->where('is_deleted',0)->get();
             $subCategory = Category::select('id','name')->whereIn('parent_id',$categories->pluck('id'))->where('is_deleted',0)->where('is_active',1)->get(); 
             $subChildCategory = Category::select('id','name')->whereIn('parent_id',$subCategory->pluck('id'))->where('is_deleted',0)->where('is_active',1)->get(); 
             if ($request->all()) {
@@ -355,7 +357,7 @@ class ProductController extends Controller
                 if (isset($searchData['sku']) && !empty($searchData['sku'])) {
                     $DB->where("sku", 'like', '%' . $searchData['sku'] . '%');
                 }
-                if (isset($searchData['category_id']) && !empty($searchData['category_id'])) {
+                 if (isset($searchData['category_id']) && !empty($searchData['category_id'])) {
                     $DB->whereJsonContains('category_id',(string)$searchData['category_id']); 
                 }
                 if (isset($searchData['sub_category_id']) && !empty($searchData['sub_category_id'])) {
@@ -365,7 +367,9 @@ class ProductController extends Controller
                     $DB->whereJsonContains('child_category_id',(string)$searchData['sub_child_category_id']); 
                 }
             }
+            //$productLsit = $DB->with('frontProductImage', 'category','category.parentcategory')->where('is_deleted','0')->orderBy('id','DESC')->offset($offset)->limit(100)->get();
             $totalResults = $DB->count();
+
             $productLsit = $DB->with([
                 'frontProductImage',
                 'firstProductImage',
@@ -373,19 +377,37 @@ class ProductController extends Controller
                 'subCategory',
                 'mainCategory',
                 'mainSubCategory',
+                //'category.parentcategory'
             ])->withCount([
                 'reviews as total_reviews',
                 'reviews as new_reviews' => function ($query) {
                     $query->where('created_at', '>=', now()->subDays(7)); // Count reviews from the last 7 days
                 }
-            ])->where('is_deleted', '0')->paginate($limit)->appends(request()->query());
+            ])->where('is_deleted', '0')
+                // ->orderBy('id', 'DESC')
+                // //->offset($offset)
+                // //->limit($limit)
+                // ->get();
+
+            ->paginate($limit)->appends(request()->query());
+
+            // echo "<pre>";
+            // print_r($productLsit->toArray());die;
+            // print_r($productLsit[0]->frontProductImage->graphic);
+            // exit;
+
+            //$productLsit->orderBy('id','DESC')-;
+            //$productLsit = $productLsit->limit();
+
             if ($request->ajax()) {
                 return response()->json([
                     'html' => view("admin.products.load_more_data", compact('productLsit', 'totalResults', 'limit', 'offset','categories','subCategory','subChildCategory'))->render(),
                     'totalResults' => $totalResults,
                 ]);
             } else {
-                return view('admin.products.list', compact('productLsit', 'categories', 'totalResults', 'limit', 'offset','subCategory','subChildCategory'));
+
+                $categories = Category::whereNull('parent_id')->where('is_deleted', 0)->get();
+                 return view('admin.products.list', compact('productLsit', 'categories', 'totalResults', 'limit', 'offset','subCategory','subChildCategory'));
             }
         } catch (Exception $e) {
            Log::error($e);
@@ -1452,7 +1474,6 @@ class ProductController extends Controller
 
     public function getSubCategories(Request $request)
     {
-
         $parentId = $request->parent_id;
         $subcategories = Category::where('parent_id', $parentId)->where('is_active',1)->where('is_deleted',0)->get();
 
@@ -1507,6 +1528,8 @@ class ProductController extends Controller
             return response()->json(['message' => 'Something is wrong', 'success' => false, 'error_msg' => $e->getMessage()], 500);
         }
     }
+
+
 
     public function getChildCategories(Request $request)
     {
@@ -4806,14 +4829,3 @@ if (!function_exists('resizeImage')) {
         $image->save($newFilePath);
     }
 }
-
-
-
-
-// SET FRONT {variantId: 1, imageId: '7095f43c-e14c-4706-a05b-f4a2008adbd9'}
-// VM5182:653 SET BACK {variantId: 1, imageId: 'c640b28d-5264-4f80-9273-d4816ac68f08'}
-// VM5182:664 SET ICON {variantId: 1, imageId: 'e0b3e651-93e1-4fa5-a166-7fcaa59c4282'}
-
-// VM5182:642 SET FRONT {variantId: 2, imageId: 'd532e044-39e3-49ad-af45-f630923753f5'}
-// VM5182:653 SET BACK {variantId: 2, imageId: 'dad8bd7c-efcd-458f-8762-3920bfcb3612'}
-// VM5182:664 SET ICON {variantId: 2, imageId: '76c47d23-5cb2-4283-b303-b2593e454483'}

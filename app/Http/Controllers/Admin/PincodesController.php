@@ -221,7 +221,7 @@ class PincodesController extends Controller
                     $deliverySets[$k]['pincode'] = $set['pincode'];
                 }
             }
-            //prx($deliverySets);
+          
 
             Pincodes::upsert(
                 $deliverySets,

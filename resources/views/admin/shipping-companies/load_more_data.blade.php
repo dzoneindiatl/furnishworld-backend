@@ -5,7 +5,7 @@
     <td>{{ $result->name ?? "N/A" }}</td>
     <td>{{ date('Y-m-d',strtotime($result->created_at)) }}</td>
     <td>
-        @if($result->is_active == 1)
+        @if($result->status == 1)
         <span class="badge bg-success">Activated</span>
         @else
         <span class="badge bg-danger">Deactivated</span>
@@ -14,7 +14,7 @@
 
     <td>
         <div class="hstack gap-2 flex-wrap">
-            @if($result->is_active == 1)
+            @if($result->status == 1)
             <a href='{{route("admin-shipping-companies.status",array($result->id,0))}}' class="btn btn-danger"
                 id="deactivate-button"><i class="ri-close-line"></i></a>
             @else

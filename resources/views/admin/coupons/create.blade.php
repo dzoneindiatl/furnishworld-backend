@@ -121,7 +121,7 @@
                                                     @enderror
                                                 </div>
                                                 @php
-                                                //prx($coupon->couponUsers->pluck('user_id'));
+                                               
                                                 @endphp
                                                 <input type="hidden" id="selectedCustomer"
                                                     value="{{ isset($coupon->customers) ? $coupon->customers : '' }}" />

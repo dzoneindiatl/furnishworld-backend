@@ -33,24 +33,82 @@
                         Create Shipping Company
                     </div>
                 </div>
-                <div class="card-body">
-                    <div class="row">
-                        <div class="col-xl-6">
-                            <div class="card-body p-0">
-                                <div class="mb-3">
-                                    <label for="name" class="form-label"><span class="text-danger">* </span>Name</label>
-                                    <input type="text" class="form-control @error('name') is-invalid @enderror"
-                                        id="name" name="name" placeholder="Enter Name">
-                                    @if ($errors->has('name'))
-                                    <div class="invalid-feedback">
-                                        {{ $errors->first('name') }}
-                                    </div>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
+    
+<div class="card-body">
+    <div class="row">
+
+        <!-- Name -->
+        <div class="col-xl-6 col-md-6">
+            <div class="mb-3">
+                <label for="name" class="form-label">
+                    <span class="text-danger">* </span>Name
+                </label>
+                <input type="text"
+                    class="form-control @error('name') is-invalid @enderror"
+                    id="name"
+                    name="name"
+                    placeholder="Enter Name"
+                    value="{{ old('name') }}">
+
+                @if ($errors->has('name'))
+                    <div class="invalid-feedback">
+                        {{ $errors->first('name') }}
                     </div>
-                </div>
+                @endif
+            </div>
+        </div>
+
+        <!-- Tracking URL -->
+        <div class="col-xl-6 col-md-6">
+            <div class="mb-3">
+                <label for="tracking_url" class="form-label">
+                    <span class="text-danger">* </span>Tracking URL
+                </label>
+                <input type="url"
+                    class="form-control @error('tracking_url') is-invalid @enderror"
+                    id="tracking_url"
+                    name="tracking_url"
+                    placeholder="Enter Tracking URL"
+                    value="{{ old('tracking_url') }}">
+
+                @if ($errors->has('tracking_url'))
+                    <div class="invalid-feedback">
+                        {{ $errors->first('tracking_url') }}
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        <!-- Status -->
+        <div class="col-xl-6 col-md-6">
+            <div class="mb-3">
+                <label for="status" class="form-label">
+                    <span class="text-danger">* </span>Status
+                </label>
+                <select
+                    class="form-select @error('status') is-invalid @enderror"
+                    id="status"
+                    name="status">
+
+                    <option value="1" {{ old('status', '1') == '1' ? 'selected' : '' }}>
+                        Active
+                    </option>
+                    <option value="0" {{ old('status') == '0' ? 'selected' : '' }}>
+                        Inactive
+                    </option>
+                </select>
+
+                @if ($errors->has('status'))
+                    <div class="invalid-feedback">
+                        {{ $errors->first('status') }}
+                    </div>
+                @endif
+            </div>
+        </div>
+
+    </div>
+</div>
+
 
             </div>
 

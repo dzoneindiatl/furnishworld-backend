@@ -228,7 +228,7 @@ $(document).ready(function () {
         }).then((result) => {
             if (result.isConfirmed) {
                 $.ajax({
-                    url: "{{ url('/admin/contact-enquiries/delete') }}/" + id,
+                    url: "{{ url('/contact-enquiries/delete') }}/" + id,
                     type: "DELETE",
                     data: { _token: "{{ csrf_token() }}" },
                     success: function (response) {
